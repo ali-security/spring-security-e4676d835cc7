@@ -19,6 +19,7 @@ package org.springframework.security.core.userdetails;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.Locale;
 
 import org.junit.jupiter.api.Test;
 import reactor.core.publisher.Mono;
@@ -73,6 +74,23 @@ public class MapReactiveUserDetailsServiceTests {
 		assertThat(foundUser.getPassword()).isNull();
 		foundUser = this.users.findByUsername(USER_DETAILS.getUsername()).cast(User.class).block();
 		assertThat(foundUser.getPassword()).isNotEmpty();
+	}
+
+	// CVE-2024-38827
+	@Test
+	public void findByUsernameWhenTurkishDefaultLocaleThenKeyIsLocaleIndependent() {
+		Locale defaultLocale = Locale.getDefault();
+		Locale.setDefault(Locale.forLanguageTag("tr-TR"));
+		try {
+			UserDetails admin = User.withUsername("admin").password("password").roles("ADMIN").build();
+			MapReactiveUserDetailsService userDetailsService = new MapReactiveUserDetailsService(admin);
+			assertThat(userDetailsService.findByUsername("ADMIN").block()).isEqualTo(admin);
+			// dotted capital I must not be folded onto the plain "i" of another user
+			assertThat(userDetailsService.findByUsername("admİn").block()).isNull();
+		}
+		finally {
+			Locale.setDefault(defaultLocale);
+		}
 	}
 
 	@Test

@@ -16,6 +16,7 @@
 
 package org.springframework.security.provisioning;
 
+import java.util.Locale;
 import java.util.Properties;
 
 import org.junit.jupiter.api.Test;
@@ -23,8 +24,10 @@ import org.junit.jupiter.api.Test;
 import org.springframework.security.core.userdetails.PasswordEncodedUser;
 import org.springframework.security.core.userdetails.User;
 import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
 
 /**
@@ -51,6 +54,26 @@ public class InMemoryUserDetailsManagerTests {
 		this.manager.updatePassword(userNotLowerCase, newPassword);
 		assertThat(this.manager.loadUserByUsername(userNotLowerCase.getUsername()).getPassword())
 				.isEqualTo(newPassword);
+	}
+
+	// CVE-2024-38827
+	@Test
+	public void loadUserByUsernameWhenTurkishDefaultLocaleThenKeyIsLocaleIndependent() {
+		Locale defaultLocale = Locale.getDefault();
+		Locale.setDefault(Locale.forLanguageTag("tr-TR"));
+		try {
+			UserDetails admin = User.withUserDetails(PasswordEncodedUser.admin()).username("admin").build();
+			InMemoryUserDetailsManager manager = new InMemoryUserDetailsManager(admin);
+			assertThat(manager.userExists("ADMIN")).isTrue();
+			assertThat(manager.loadUserByUsername("ADMIN").getUsername()).isEqualTo("admin");
+			// dotted capital I must not be folded onto the plain "i" of another user
+			assertThat(manager.userExists("admİn")).isFalse();
+			assertThatExceptionOfType(UsernameNotFoundException.class)
+					.isThrownBy(() -> manager.loadUserByUsername("admİn"));
+		}
+		finally {
+			Locale.setDefault(defaultLocale);
+		}
 	}
 
 	@Test

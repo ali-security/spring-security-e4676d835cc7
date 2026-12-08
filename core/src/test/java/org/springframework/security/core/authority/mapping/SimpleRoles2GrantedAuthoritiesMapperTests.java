@@ -20,6 +20,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
+import java.util.Locale;
 
 import org.junit.jupiter.api.Test;
 
@@ -73,6 +74,24 @@ public class SimpleRoles2GrantedAuthoritiesMapperTests {
 		SimpleAttributes2GrantedAuthoritiesMapper mapper = getDefaultMapper();
 		mapper.setConvertAttributeToLowerCase(true);
 		testGetGrantedAuthorities(mapper, roles, expectedGas);
+	}
+
+	// CVE-2024-38827
+	@Test
+	public final void testGetGrantedAuthoritiesCaseConversionIndependentOfDefaultLocale() {
+		Locale defaultLocale = Locale.getDefault();
+		Locale.setDefault(Locale.forLanguageTag("tr-TR"));
+		try {
+			SimpleAttributes2GrantedAuthoritiesMapper mapper = getDefaultMapper();
+			mapper.setConvertAttributeToUpperCase(true);
+			testGetGrantedAuthorities(mapper, new String[] { "admin" }, new String[] { "ADMIN" });
+			mapper = getDefaultMapper();
+			mapper.setConvertAttributeToLowerCase(true);
+			testGetGrantedAuthorities(mapper, new String[] { "ADMIN" }, new String[] { "admin" });
+		}
+		finally {
+			Locale.setDefault(defaultLocale);
+		}
 	}
 
 	@Test

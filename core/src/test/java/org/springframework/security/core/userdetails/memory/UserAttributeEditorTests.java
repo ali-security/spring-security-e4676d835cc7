@@ -16,6 +16,8 @@
 
 package org.springframework.security.core.userdetails.memory;
 
+import java.util.Locale;
+
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -62,6 +64,26 @@ public class UserAttributeEditorTests {
 		assertThat(user.getAuthorities()).hasSize(2);
 		assertThat(user.getAuthorities().get(0).getAuthority()).isEqualTo("ROLE_ONE");
 		assertThat(user.getAuthorities().get(1).getAuthority()).isEqualTo("ROLE_TWO");
+	}
+
+	// CVE-2024-38827
+	@Test
+	public void testDisabledKeywordIndependentOfDefaultLocale() {
+		Locale defaultLocale = Locale.getDefault();
+		Locale.setDefault(Locale.forLanguageTag("tr-TR"));
+		try {
+			UserAttributeEditor editor = new UserAttributeEditor();
+			editor.setAsText("password,DISABLED,ROLE_ONE,ROLE_TWO");
+			UserAttribute user = (UserAttribute) editor.getValue();
+			assertThat(user.isValid()).isTrue();
+			assertThat(user.isEnabled()).isFalse();
+			assertThat(user.getAuthorities()).hasSize(2);
+			assertThat(user.getAuthorities().get(0).getAuthority()).isEqualTo("ROLE_ONE");
+			assertThat(user.getAuthorities().get(1).getAuthority()).isEqualTo("ROLE_TWO");
+		}
+		finally {
+			Locale.setDefault(defaultLocale);
+		}
 	}
 
 	@Test

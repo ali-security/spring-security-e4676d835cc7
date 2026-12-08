@@ -17,6 +17,7 @@
 package org.springframework.security.core.authority.mapping;
 
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 
 import org.junit.jupiter.api.Test;
@@ -69,6 +70,28 @@ public class SimpleAuthoritiesMapperTests {
 		assertThat(mapped).hasSize(2);
 		assertThat(mapped.contains("AAA")).isTrue();
 		assertThat(mapped.contains("BBB")).isTrue();
+	}
+
+	// CVE-2024-38827
+	@Test
+	public void caseIsConvertedIndependentlyOfDefaultLocale() {
+		Locale defaultLocale = Locale.getDefault();
+		Locale.setDefault(Locale.forLanguageTag("tr-TR"));
+		try {
+			SimpleAuthorityMapper mapper = new SimpleAuthorityMapper();
+			mapper.setConvertToUpperCase(true);
+			Set<String> mapped = AuthorityUtils
+					.authorityListToSet(mapper.mapAuthorities(AuthorityUtils.createAuthorityList("admin")));
+			assertThat(mapped).containsExactly("ROLE_ADMIN");
+			mapper.setConvertToUpperCase(false);
+			mapper.setConvertToLowerCase(true);
+			mapped = AuthorityUtils
+					.authorityListToSet(mapper.mapAuthorities(AuthorityUtils.createAuthorityList("ADMIN")));
+			assertThat(mapped).containsExactly("ROLE_admin");
+		}
+		finally {
+			Locale.setDefault(defaultLocale);
+		}
 	}
 
 	@Test
