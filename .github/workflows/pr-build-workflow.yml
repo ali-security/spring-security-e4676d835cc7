@@ -1,6 +1,6 @@
 name: PR Build
 
-on: pull_request
+on: workflow_dispatch
 
 env:
   RUN_JOBS: ${{ github.repository == 'spring-projects/spring-security' }}

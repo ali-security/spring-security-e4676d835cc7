@@ -1,10 +1,6 @@
 name: Build & Deploy Reference
 
 on:
-  repository_dispatch:
-    types: request-build-reference
-  schedule:
-    - cron: '0 10 * * *' # Once per day at 10am UTC
   workflow_dispatch: # Manual trigger
 
 jobs:

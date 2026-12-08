@@ -1,7 +1,6 @@
 name: Clean build artifacts
 on:
-  schedule:
-    - cron: '0 10 * * *' # Once per day at 10am UTC
+  workflow_dispatch:
 
 jobs:
   main:
